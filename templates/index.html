@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head> 
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MorindaClassify — Klasifikasi Kematangan Buah Mengkudu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #F5F0E8;
+      --parchment: #EDE4D4;
+      --forest: #1C4A2E;
+      --forest-mid: #2D6B42;
+      --forest-light: #4A9461;
+      --amber: #C67C1A;
+      --amber-light: #E8A833;
+      --unripe: #2D6B42;
+      --half: #C67C1A;
+      --ripe: #5B8C2A;
+      --white-ripe: #7BA05B;
+      --text-dark: #1A1A14;
+      --text-mid: #4A4A3A;
+      --text-light: #8A8A7A;
+      --border: #D8CEBC;
+      --shadow: rgba(28,74,46,0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--text-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* BACKGROUND TEXTURE */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse at 15% 20%, rgba(45,107,66,0.06) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 80%, rgba(198,124,26,0.05) 0%, transparent 55%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%231C4A2E' fill-opacity='0.025'%3E%3Ccircle cx='30' cy='30' r='1.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(245,240,232,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none;
+    }
+    .nav-logo {
+      width: 36px; height: 36px;
+      background: var(--forest);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .nav-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px; font-weight: 700;
+      color: var(--forest);
+      letter-spacing: -0.3px;
+    }
+    .nav-links { display: flex; gap: 8px; }
+    .nav-link {
+      padding: 7px 16px; border-radius: 8px;
+      font-size: 14px; font-weight: 500;
+      color: var(--text-mid);
+      text-decoration: none;
+      transition: all .2s;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: var(--forest);
+      color: white;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; z-index: 1;
+      padding: 80px 40px 60px;
+      max-width: 1100px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+      align-items: center;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(45,107,66,0.1);
+      border: 1px solid rgba(45,107,66,0.2);
+      border-radius: 100px; padding: 6px 14px;
+      font-size: 12px; font-weight: 600;
+      color: var(--forest); letter-spacing: 0.06em;
+      text-transform: uppercase; margin-bottom: 20px;
+    }
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 46px; font-weight: 700;
+      line-height: 1.15; color: var(--text-dark);
+      letter-spacing: -1px; margin-bottom: 20px;
+    }
+    .hero-title span { color: var(--forest); }
+    .hero-desc {
+      font-size: 16px; color: var(--text-mid);
+      line-height: 1.7; margin-bottom: 32px;
+    }
+    .hero-stats {
+      display: flex; gap: 28px;
+    }
+    .stat-item { }
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px; font-weight: 700;
+      color: var(--forest); line-height: 1;
+    }
+    .stat-label {
+      font-size: 12px; color: var(--text-light);
+      margin-top: 4px; font-weight: 500;
+    }
+
+    /* FRUIT CARDS */
+    .hero-right { position: relative; }
+    .fruit-cards {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .fruit-card {
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: white;
+      position: relative; overflow: hidden;
+    }
+    .fruit-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+    }
+    .fruit-card.mentah::before { background: #2D6B42; }
+    .fruit-card.setengah::before { background: #C67C1A; }
+    .fruit-card.matang { grid-column: 1 / -1; }
+    .fruit-card.matang::before { background: linear-gradient(90deg, #5B8C2A, #8DB43C); }
+    .fruit-icon { font-size: 32px; margin-bottom: 12px; }
+    .fruit-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px; font-weight: 600; margin-bottom: 4px;
+    }
+    .fruit-desc { font-size: 12px; color: var(--text-light); line-height: 1.5; }
+    .fruit-tag {
+      display: inline-block; margin-top: 10px;
+      padding: 3px 10px; border-radius: 100px;
+      font-size: 11px; font-weight: 600;
+    }
+    .mentah .fruit-tag { background: #E8F5EC; color: #2D6B42; }
+    .setengah .fruit-tag { background: #FDF3E7; color: #C67C1A; }
+    .matang .fruit-tag { background: #EEF5E5; color: #5B8C2A; }
+
+    /* ── UPLOAD SECTION ── */
+    .upload-section {
+      position: relative; z-index: 1;
+      max-width: 1100px; margin: 0 auto;
+      padding: 0 40px 80px;
+    }
+    .section-header {
+      margin-bottom: 32px;
+    }
+    .section-tag {
+      font-size: 11px; font-weight: 600;
+      color: var(--amber); letter-spacing: 0.12em;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px; font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px; align-items: start;
+    }
+
+    /* DROP ZONE */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 20px;
+      background: white;
+      padding: 48px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s;
+      position: relative; overflow: hidden;
+    }
+    .drop-zone::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(45,107,66,0.04), transparent 70%);
+      opacity: 0; transition: opacity .3s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--forest);
+      border-style: solid;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px var(--shadow);
+    }
+    .drop-zone:hover::after, .drop-zone.dragover::after { opacity: 1; }
+    .drop-zone input { display: none; }
+    .drop-icon {
+      width: 72px; height: 72px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-light) 100%);
+      margin: 0 auto 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 8px 24px rgba(28,74,46,0.25);
+    }
+    .drop-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px; font-weight: 600; margin-bottom: 8px;
+    }
+    .drop-sub { font-size: 14px; color: var(--text-light); margin-bottom: 20px; }
+    .drop-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--forest);
+      color: white; border: none;
+      padding: 12px 24px; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+    .drop-btn:hover { background: var(--forest-mid); transform: translateY(-1px); }
+    .drop-formats {
+      margin-top: 16px; font-size: 12px; color: var(--text-light);
+    }
+
+    /* IMAGE PREVIEW BOX */
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 20px; background: white;
+      padding: 24px; min-height: 340px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .preview-box.empty {
+      align-items: center; justify-content: center;
+      color: var(--text-light);
+    }
+    .preview-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: .35; }
+    .preview-empty-text { font-size: 14px; }
+
+    .preview-img-wrap {
+      position: relative; border-radius: 12px; overflow: hidden;
+      background: var(--parchment);
+      aspect-ratio: 1;
+    }
+    .preview-img-wrap img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .preview-label {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+      color: white; border-radius: 8px;
+      padding: 4px 10px; font-size: 11px; font-weight: 500;
+    }
+
+    .analyze-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-light) 100%);
+      color: white; border: none;
+      padding: 16px; border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all .25s;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 6px 20px rgba(28,74,46,0.3);
+    }
+    .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(28,74,46,0.38); }
+    .analyze-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+    /* LOADING */
+    .loading-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(245,240,232,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      flex-direction: column;
+      align-items: center; justify-content: center; gap: 24px;
+    }
+    .loading-overlay.active { display: flex; }
+    .loading-spinner {
+      width: 60px; height: 60px;
+      border: 3px solid var(--border);
+      border-top-color: var(--forest);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px; color: var(--forest);
+    }
+    .loading-sub { font-size: 14px; color: var(--text-light); }
+
+    /* ── RESULTS SECTION ── */
+    #results {
+      position: relative; z-index: 1;
+      max-width: 1100px; margin: 0 auto;
+      padding: 0 40px 80px;
+      display: none;
+    }
+    #results.active { display: block; }
+
+    .result-hero {
+      border-radius: 24px;
+      overflow: hidden;
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .result-hero-bg {
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 32px; align-items: center;
+    }
+    .result-hero-bg.mentah { background: linear-gradient(135deg, #1A3D26 0%, #2D6B42 100%); }
+    .result-hero-bg.setengah { background: linear-gradient(135deg, #6B3A0A 0%, #C67C1A 100%); }
+    .result-hero-bg.matang { background: linear-gradient(135deg, #2D5010 0%, #5B8C2A 100%); }
+
+    .result-hero-label {
+      font-size: 13px; font-weight: 600;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: 0.1em; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .result-hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 40px; font-weight: 700;
+      color: white; margin-bottom: 8px;
+    }
+    .result-hero-sub { color: rgba(255,255,255,0.75); font-size: 15px; }
+    .result-confidence {
+      text-align: right;
+    }
+    .confidence-ring {
+      width: 120px; height: 120px;
+      position: relative;
+    }
+    .confidence-ring svg { transform: rotate(-90deg); }
+    .confidence-ring .track { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 8; }
+    .confidence-ring .fill {
+      fill: none; stroke: white; stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 314;
+      stroke-dashoffset: 314;
+      transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1);
+    }
+    .confidence-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .confidence-pct {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px; font-weight: 700; color: white;
+    }
+    .confidence-label { font-size: 10px; color: rgba(255,255,255,0.7); }
+
+    /* PROBA BARS */
+    .proba-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      margin-bottom: 28px;
+    }
+    .proba-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+      transition: transform .2s;
+    }
+    .proba-card:hover { transform: translateY(-2px); }
+    .proba-card-header {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 14px;
+    }
+    .proba-name { font-weight: 600; font-size: 14px; }
+    .proba-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 22px; font-weight: 500; margin-bottom: 8px;
+    }
+    .proba-bar-track {
+      height: 6px; border-radius: 100px;
+      background: var(--parchment); overflow: hidden;
+    }
+    .proba-bar-fill {
+      height: 100%; border-radius: 100px;
+      width: 0; transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    }
+    .proba-card.mentah .proba-pct { color: #2D6B42; }
+    .proba-card.mentah .proba-bar-fill { background: #2D6B42; }
+    .proba-card.setengah .proba-pct { color: #C67C1A; }
+    .proba-card.setengah .proba-bar-fill { background: #C67C1A; }
+    .proba-card.matang .proba-pct { color: #5B8C2A; }
+    .proba-card.matang .proba-bar-fill { background: #5B8C2A; }
+    .proba-card.winner { box-shadow: 0 4px 20px var(--shadow); }
+
+    /* FEATURES TABLE */
+    .features-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+      margin-bottom: 28px;
+    }
+    .feat-panel {
+      background: white; border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+    }
+    .feat-panel-header {
+      padding: 18px 24px;
+      background: var(--forest);
+      color: white;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .feat-panel-title { font-weight: 600; font-size: 15px; }
+    .feat-panel-sub { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+    .feat-rows { padding: 8px 0; }
+    .feat-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 24px;
+      border-bottom: 1px solid var(--parchment);
+    }
+    .feat-row:last-child { border-bottom: none; }
+    .feat-name { font-size: 13px; font-weight: 500; color: var(--text-mid); }
+    .feat-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px; font-weight: 500;
+    }
+    .feat-bar-wrap {
+      width: 80px; height: 4px; border-radius: 100px;
+      background: var(--parchment); overflow: hidden; margin-right: 12px;
+    }
+    .feat-bar { height: 100%; border-radius: 100px; background: var(--forest-light); }
+    .feat-right { display: flex; align-items: center; gap: 0; }
+
+    /* REASONING */
+    .reasoning-panel {
+      background: white; border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .reasoning-header {
+      padding: 20px 28px;
+      background: var(--forest);
+      color: white;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .reasoning-title { font-weight: 600; font-size: 16px; }
+    .reasoning-list { padding: 12px 0; }
+    .reason-item {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--parchment);
+      display: flex; gap: 16px; align-items: flex-start;
+      opacity: 0; transform: translateX(-16px);
+      animation: slideIn .4s forwards;
+    }
+    .reason-item:last-child { border-bottom: none; }
+    @keyframes slideIn { to { opacity: 1; transform: none; } }
+    .reason-icon {
+      font-size: 22px; min-width: 36px;
+      height: 36px; background: var(--parchment);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .reason-body { flex: 1; }
+    .reason-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--forest); }
+    .reason-text { font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+    .reason-badge {
+      font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 100px;
+    }
+    .reason-badge.color { background: #E8F0FF; color: #2244AA; }
+    .reason-badge.texture { background: #FFF0E0; color: #AA5500; }
+
+    /* IMAGE COMPARISON */
+    .image-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+      margin-bottom: 28px;
+    }
+    .img-panel {
+      background: white; border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+    }
+    .img-panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600; font-size: 14px; color: var(--text-mid);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .img-panel img {
+      width: 100%; display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .img-panel-note {
+      padding: 12px 20px;
+      font-size: 12px; color: var(--text-light); line-height: 1.5;
+    }
+
+    /* GLCM EXPLAINER */
+    .glcm-section {
+      background: white; border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .glcm-header {
+      padding: 20px 28px;
+      background: linear-gradient(135deg, #1C4A2E, #2D6B42);
+      color: white;
+    }
+    .glcm-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; margin-bottom: 4px;
+    }
+    .glcm-subtitle { font-size: 13px; color: rgba(255,255,255,0.75); }
+    .glcm-body { padding: 28px; }
+
+    .glcm-def {
+      background: var(--parchment);
+      border-radius: 14px; padding: 20px;
+      margin-bottom: 24px;
+      border-left: 4px solid var(--forest);
+    }
+    .glcm-def p { font-size: 14px; line-height: 1.7; color: var(--text-mid); }
+
+    .glcm-props {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      margin-bottom: 24px;
+    }
+    .glcm-prop {
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    .glcm-prop-name {
+      font-weight: 700; font-size: 13px;
+      color: var(--forest); margin-bottom: 4px;
+    }
+    .glcm-prop-formula {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--amber);
+      background: #FFF8EE; border-radius: 6px;
+      padding: 4px 8px; margin-bottom: 8px;
+      display: inline-block;
+    }
+    .glcm-prop-desc { font-size: 12px; color: var(--text-mid); line-height: 1.5; }
+
+    .glcm-angles {
+      background: var(--parchment);
+      border-radius: 14px; padding: 20px;
+    }
+    .glcm-angles-title {
+      font-weight: 600; font-size: 14px;
+      margin-bottom: 14px; color: var(--text-dark);
+    }
+    .angle-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+    .angle-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: white; border: 1px solid var(--border);
+      border-radius: 100px; padding: 8px 16px;
+      font-size: 13px;
+    }
+    .angle-icon {
+      width: 24px; height: 24px;
+      background: var(--forest);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 11px; font-weight: 700;
+    }
+
+    /* GLCM MATRIX VISUALIZER */
+    .matrix-section {
+      margin-top: 24px;
+    }
+    .matrix-title { font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+    .matrix-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .matrix-card {
+      border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; background: white;
+    }
+    .matrix-card-title {
+      padding: 8px 12px; font-size: 11px; font-weight: 600;
+      background: var(--forest); color: white; text-align: center;
+    }
+    canvas.matrix-canvas {
+      width: 100%; display: block;
+      image-rendering: pixelated;
+    }
+
+    /* FOOTER */
+    footer {
+      position: relative; z-index: 1;
+      background: var(--forest);
+      color: rgba(255,255,255,0.8);
+      padding: 40px;
+      text-align: center;
+    }
+    footer h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px; color: white; margin-bottom: 8px;
+    }
+    footer p { font-size: 13px; line-height: 1.7; }
+    footer .footer-names {
+      margin-top: 16px; font-size: 12px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* UTIL */
+    .divider-line {
+      height: 1px; background: var(--border);
+      margin: 20px 0;
+    }
+    .tag-pill {
+      display: inline-block; padding: 3px 10px;
+      border-radius: 100px; font-size: 11px; font-weight: 600;
+    }
+
+    /* SCROLL ANIMATIONS */
+    .fade-in {
+      opacity: 0; transform: translateY(20px);
+      transition: opacity .6s, transform .6s;
+    }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; padding: 40px 20px 40px; }
+      .upload-grid, .features-grid, .image-grid, .proba-grid { grid-template-columns: 1fr; }
+      .glcm-props { grid-template-columns: 1fr 1fr; }
+      .matrix-grid { grid-template-columns: 1fr 1fr; }
+      nav { padding: 0 20px; }
+      .upload-section, #results { padding-left: 20px; padding-right: 20px; }
+    }
+  
+    /* ── REJECTION BANNER ── */
+    .rejection-banner {
+      display: none;
+      margin: 0 auto 32px;
+      max-width: 900px;
+      background: #FFF5F5;
+      border: 1.5px solid #E53E3E;
+      border-radius: 16px;
+      padding: 28px 32px;
+      animation: fadeIn 0.3s ease;
+    }
+    .rejection-banner.show { display: flex; align-items: flex-start; gap: 20px; }
+    .rejection-icon { font-size: 40px; line-height: 1; flex-shrink: 0; }
+    .rejection-body { flex: 1; }
+    .rejection-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px; font-weight: 700;
+      color: #C53030; margin-bottom: 6px;
+    }
+    .rejection-msg { font-size: 15px; color: #742A2A; line-height: 1.6; }
+    .rejection-hint {
+      margin-top: 10px; font-size: 13px; color: #9B2C2C;
+      background: #FED7D7; border-radius: 8px; padding: 8px 14px;
+      display: inline-block;
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#">
+    <div class="nav-logo">🌿</div>
+    <span class="nav-name">MorindaClassify</span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" id="nav-beranda" href="#">Beranda</a>
+    <a class="nav-link" id="nav-analisis" href="#upload-sec">Analisis</a>
+    <a class="nav-link" id="nav-glcm" href="#glcm-info">Tentang GLCM</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-badge">🔬 Pengolahan Citra Digital</div>
+    <h1 class="hero-title">Klasifikasi<br><span>Kematangan</span><br>Buah Mengkudu</h1>
+    <p class="hero-desc">Sistem klasifikasi otomatis menggunakan fitur warna <strong>HSV</strong> dan tekstur <strong>GLCM</strong> dengan metode <strong>Support Vector Machine</strong>. Upload foto mengkudu dan dapatkan analisis kematangan secara instan.</p>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num">12</div>
+        <div class="stat-label">Fitur Diekstrak</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Kelas Kematangan</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">4</div>
+        <div class="stat-label">Sudut GLCM</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="fruit-cards">
+      <div class="fruit-card mentah">
+        <div class="fruit-icon">🍈</div>
+        <div class="fruit-name">Belum Matang</div>
+        <div class="fruit-desc">Warna hijau gelap, saturasi tinggi, tekstur kasar</div>
+        <span class="fruit-tag">Mentah</span>
+      </div>
+      <div class="fruit-card setengah">
+        <div class="fruit-icon">🟡</div>
+        <div class="fruit-name">Setengah Matang</div>
+        <div class="fruit-desc">Warna kuning-hijau, transisi kematangan</div>
+        <span class="fruit-tag">Setengah Matang</span>
+      </div>
+      <div class="fruit-card matang">
+        <div class="fruit-icon">⚪</div>
+        <div class="fruit-name">Matang</div>
+        <div class="fruit-desc">Warna putih kekuningan, saturasi rendah, tekstur halus dan seragam</div>
+        <span class="fruit-tag">Matang</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- UPLOAD -->
+<section id="upload-sec" class="upload-section">
+  <div class="section-header">
+    <div class="section-tag">▶ Mulai Analisis</div>
+    <h2 class="section-title">Upload Gambar Mengkudu</h2>
+  </div>
+  <div class="upload-grid">
+    <!-- Drop Zone -->
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*">
+      <div class="drop-icon">📸</div>
+      <div class="drop-title">Seret & Lepas Gambar</div>
+      <div class="drop-sub">atau klik tombol di bawah untuk memilih file</div>
+      <button class="drop-btn" onclick="document.getElementById('fileInput').click()">
+        📁 Pilih Gambar
+      </button>
+      <div class="drop-formats">Mendukung JPG, PNG, JPEG, BMP — Maks 16MB</div>
+    </div>
+
+    <!-- Preview & Analyze -->
+    <div id="previewBox" class="preview-box empty">
+      <div class="preview-empty-icon">🖼️</div>
+      <div class="preview-empty-text">Gambar akan tampil di sini setelah dipilih</div>
+    </div>
+  </div>
+</section>
+
+<!-- REJECTION BANNER -->
+<div class="upload-section" style="padding-top:0;padding-bottom:0" id="rejectionSection">
+  <div class="rejection-banner" id="rejectionBanner">
+    <div class="rejection-icon">🚫</div>
+    <div class="rejection-body">
+      <div class="rejection-title">Gambar Ditolak — Bukan Buah Mengkudu</div>
+      <div class="rejection-msg" id="rejectionMsg">Sistem mendeteksi bahwa gambar yang diunggah bukan buah mengkudu.</div>
+      <div class="rejection-hint">💡 Silakan unggah foto buah mengkudu (hijau, setengah matang, atau matang) untuk dianalisis.</div>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Menganalisis Citra...</div>
+  <div class="loading-sub">Mengekstrak fitur HSV & GLCM, menjalankan klasifikasi</div>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+  <div class="upload-section" style="padding-top:0">
+    <div class="section-header">
+      <div class="section-tag">▶ Hasil Analisis</div>
+      <h2 class="section-title">Hasil Klasifikasi</h2>
+    </div>
+
+    <!-- Result Hero Card -->
+    <div class="result-hero fade-in" id="resultHero">
+      <div class="result-hero-bg" id="resultHeroBg">
+        <div>
+          <div class="result-hero-label">Prediksi Tingkat Kematangan</div>
+          <div class="result-hero-title" id="resultTitle">—</div>
+          <div class="result-hero-sub" id="resultSub">—</div>
+        </div>
+        <div class="result-confidence">
+          <div class="confidence-ring">
+            <svg viewBox="0 0 110 110" width="120" height="120">
+              <circle class="track" cx="55" cy="55" r="50"/>
+              <circle class="fill" id="confRing" cx="55" cy="55" r="50"/>
+            </svg>
+            <div class="confidence-center">
+              <div class="confidence-pct" id="confPct">0%</div>
+              <div class="confidence-label">Confidence</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Probability Cards -->
+    <div class="proba-grid fade-in" id="probaGrid">
+      <div class="proba-card mentah" id="pc-mentah">
+        <div class="proba-card-header">
+          <span class="proba-name">🍈 Belum Matang</span>
+        </div>
+        <div class="proba-pct" id="pp-mentah">0%</div>
+        <div class="proba-bar-track"><div class="proba-bar-fill" id="pb-mentah"></div></div>
+      </div>
+      <div class="proba-card setengah" id="pc-setengah">
+        <div class="proba-card-header">
+          <span class="proba-name">🟡 Setengah Matang</span>
+        </div>
+        <div class="proba-pct" id="pp-setengah">0%</div>
+        <div class="proba-bar-track"><div class="proba-bar-fill" id="pb-setengah"></div></div>
+      </div>
+      <div class="proba-card matang" id="pc-matang">
+        <div class="proba-card-header">
+          <span class="proba-name">⚪ Matang</span>
+        </div>
+        <div class="proba-pct" id="pp-matang">0%</div>
+        <div class="proba-bar-track"><div class="proba-bar-fill" id="pb-matang"></div></div>
+      </div>
+    </div>
+
+    <!-- Features Table -->
+    <div class="features-grid fade-in">
+      <div class="feat-panel">
+        <div class="feat-panel-header">
+          <span>🎨</span>
+          <div>
+            <div class="feat-panel-title">Fitur Warna HSV</div>
+            <div class="feat-panel-sub">Hue · Saturation · Value</div>
+          </div>
+        </div>
+        <div class="feat-rows" id="hsvRows"></div>
+      </div>
+      <div class="feat-panel">
+        <div class="feat-panel-header">
+          <span>🔬</span>
+          <div>
+            <div class="feat-panel-title">Fitur Tekstur GLCM</div>
+            <div class="feat-panel-sub">4 sudut · 6 properti · dirata-rata</div>
+          </div>
+        </div>
+        <div class="feat-rows" id="glcmRows"></div>
+      </div>
+    </div>
+
+    <!-- Reasoning -->
+    <div class="reasoning-panel fade-in">
+      <div class="reasoning-header">
+        <span style="font-size:20px">💡</span>
+        <div class="reasoning-title">Alasan & Penjelasan Klasifikasi</div>
+      </div>
+      <div class="reasoning-list" id="reasoningList"></div>
+    </div>
+
+    <!-- Image Comparison -->
+    <div class="image-grid fade-in">
+      <div class="img-panel">
+        <div class="img-panel-header">🖼️ Gambar Setelah Normalisasi (CLAHE)</div>
+        <img id="processedImg" src="" alt="Processed">
+        <div class="img-panel-note">Gambar setelah normalisasi kecerahan menggunakan CLAHE (Contrast Limited Adaptive Histogram Equalization) sebelum ekstraksi fitur.</div>
+      </div>
+      <div class="img-panel">
+        <div class="img-panel-header">⬛ Citra Grayscale (Input GLCM)</div>
+        <img id="grayImg" src="" alt="Grayscale">
+        <div class="img-panel-note">Gambar dikonversi ke grayscale menggunakan skimage.rgb2gray() sebagai input matriks GLCM. Levels=256, distances=[1].</div>
+      </div>
+    </div>
+
+    <!-- GLCM Matrix Display -->
+    <div class="glcm-section fade-in">
+      <div class="glcm-header">
+        <div class="glcm-title">Visualisasi Matriks GLCM</div>
+        <div class="glcm-subtitle">Matriks ko-okurens tingkat abu-abu untuk 4 arah sudut (log-scale)</div>
+      </div>
+      <div class="glcm-body">
+        <div class="matrix-title">Matriks GLCM per Sudut (32×32 levels, log-normalized):</div>
+        <div class="matrix-grid" id="matrixGrid"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- GLCM INFO SECTION -->
+<section id="glcm-info" style="position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 40px 80px">
+  <div class="glcm-section">
+    <div class="glcm-header">
+      <div class="glcm-title">Apa itu GLCM?</div>
+      <div class="glcm-subtitle">Gray Level Co-occurrence Matrix — Matriks Ko-Okurens Tingkat Abu-Abu</div>
+    </div>
+    <div class="glcm-body">
+      <div class="glcm-def">
+        <p><strong>GLCM (Gray Level Co-occurrence Matrix)</strong> adalah metode ekstraksi fitur tekstur yang diusulkan oleh <em>Haralick et al. (1973)</em>. GLCM menghitung seberapa sering sepasang piksel dengan nilai intensitas tertentu muncul bersamaan pada jarak dan arah tertentu dalam citra grayscale.</p>
+        <br>
+        <p>Dalam sistem ini, GLCM dihitung pada <strong>4 arah sudut</strong> (0°, 45°, 90°, 135°) dengan <strong>jarak = 1 piksel</strong>, lalu hasilnya dirata-rata untuk mendapatkan 6 fitur tekstur yang invariant terhadap rotasi.</p>
+      </div>
+
+      <div class="glcm-props">
+        <div class="glcm-prop">
+          <div class="glcm-prop-name">Contrast</div>
+          <div class="glcm-prop-formula">Σ (i−j)² · P(i,j)</div>
+          <div class="glcm-prop-desc">Mengukur variasi intensitas antar piksel tetangga. <strong>Nilai tinggi</strong> = tekstur kasar/bervariasi (mentah). <strong>Nilai rendah</strong> = tekstur halus (matang).</div>
+        </div>
+        <div class="glcm-prop">
+          <div class="glcm-prop-name">Dissimilarity</div>
+          <div class="glcm-prop-formula">Σ |i−j| · P(i,j)</div>
+          <div class="glcm-prop-desc">Mirip contrast namun tidak dikuadratkan, sehingga lebih linier. Mengukur ketidakmiripan pasangan piksel yang berdampingan.</div>
+        </div>
+        <div class="glcm-prop">
+          <div class="glcm-prop-name">Homogeneity</div>
+          <div class="glcm-prop-formula">Σ P(i,j) / (1+|i−j|)</div>
+          <div class="glcm-prop-desc">Mengukur keseragaman distribusi piksel. <strong>Nilai tinggi (→1)</strong> = piksel tetangga sangat mirip, permukaan seragam = matang.</div>
+        </div>
+        <div class="glcm-prop">
+          <div class="glcm-prop-name">Energy (ASM)</div>
+          <div class="glcm-prop-formula">√Σ P(i,j)²</div>
+          <div class="glcm-prop-desc">Akar dari Angular Second Moment. Mengukur keteraturan tekstur. <strong>Nilai tinggi</strong> = tekstur sangat seragam/repetitif.</div>
+        </div>
+        <div class="glcm-prop">
+          <div class="glcm-prop-name">Correlation</div>
+          <div class="glcm-prop-formula">Σ [(i−μᵢ)(j−μⱼ)·P] / (σᵢσⱼ)</div>
+          <div class="glcm-prop-desc">Mengukur keterkaitan linier antar nilai piksel tetangga. Mendeteksi pola struktural yang berulang dalam citra.</div>
+        </div>
+        <div class="glcm-prop">
+          <div class="glcm-prop-name">ASM</div>
+          <div class="glcm-prop-formula">Σ P(i,j)²</div>
+          <div class="glcm-prop-desc">Angular Second Moment (sebelum diakarkan). Ukuran keseragaman tekstur. ASM = Energy². <strong>Nilai tinggi</strong> = citra seragam.</div>
+        </div>
+      </div>
+
+      <div class="glcm-angles">
+        <div class="glcm-angles-title">🧭 4 Sudut yang Dihitung (Invariant Rotasi):</div>
+        <div class="angle-pills">
+          <div class="angle-pill"><div class="angle-icon">→</div> 0° (Horizontal)</div>
+          <div class="angle-pill"><div class="angle-icon">↗</div> 45° (Diagonal kanan atas)</div>
+          <div class="angle-pill"><div class="angle-icon">↑</div> 90° (Vertikal)</div>
+          <div class="angle-pill"><div class="angle-icon">↖</div> 135° (Diagonal kiri atas)</div>
+        </div>
+        <p style="margin-top:12px;font-size:13px;color:var(--text-mid)">Dengan menghitung ke-4 arah ini dan merata-ratakannya, fitur GLCM menjadi tidak terpengaruh oleh orientasi objek dalam gambar.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <h3>🌿 MorindaClassify</h3>
+  <p>Klasifikasi Tingkat Kematangan Buah Mengkudu<br>
+  Fitur: HSV (6) + GLCM (6) = 12 Fitur Total · Metode: Support Vector Machine (SVM RBF)</p>
+  <div class="footer-names">
+    Putu Widya Syahrani (065123062) · Safina Mutiara Ditha (065123071)<br>
+    Mata Kuliah Pengolahan Citra · Dosen: Arie Qur'ania, S.Kom., M.Kom
+  </div>
+</footer>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const previewBox = document.getElementById('previewBox');
+let selectedFile = null;
+
+// ── DRAG & DROP ──
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) handleFile(file);
+});
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewBox.classList.remove('empty');
+    previewBox.innerHTML = `
+      <div class="preview-img-wrap">
+        <img src="${e.target.result}" alt="Preview">
+        <span class="preview-label">📁 ${file.name}</span>
+      </div>
+      <div style="font-size:13px;color:var(--text-light);padding:4px 0">
+        ${(file.size/1024).toFixed(1)} KB · ${file.type}
+      </div>
+      <button class="analyze-btn" onclick="analyzeImage()">
+        🔍 Analisis Kematangan
+      </button>
+    `;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showRejection(msg) {
+  document.getElementById('rejectionMsg').textContent = msg;
+  document.getElementById('rejectionBanner').classList.add('show');
+  document.getElementById('rejectionSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('results').style.display = 'none';
+}
+
+function hideRejection() {
+  document.getElementById('rejectionBanner').classList.remove('show');
+  document.getElementById('results').style.display = '';
+}
+
+async function analyzeImage() {
+  if (!selectedFile) return;
+  document.getElementById('loadingOverlay').classList.add('active');
+
+  const formData = new FormData();
+  formData.append('image', selectedFile);
+
+  try {
+    const res = await fetch('/api/predict', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.success) {
+      hideRejection();
+      renderResults(data);
+    } else if (data.rejected) {
+      showRejection(data.error);
+    } else {
+      showRejection('Terjadi kesalahan: ' + data.error);
+    }
+  } catch(e) {
+    showRejection('Terjadi kesalahan koneksi: ' + e.message);
+  } finally {
+    document.getElementById('loadingOverlay').classList.remove('active');
+  }
+}
+
+function renderResults(data) {
+  const pred = data.prediction;
+  const feats = data.features;
+  const proba = pred.probabilities;
+
+  // Class mapping — handle both Colab labels & fallback labels
+  const classMap = {
+    'Belum Matang': 'mentah',
+    'Mentah': 'mentah',
+    'Setengah Matang': 'setengah',
+    'Matang': 'matang'
+  };
+  const cls = classMap[pred.label] || 'mentah';
+
+  const descMap = {
+    'Belum Matang': 'Buah masih hijau, keras, saturasi tinggi — belum siap panen',
+    'Mentah': 'Buah masih hijau, keras, saturasi tinggi — belum siap panen',
+    'Setengah Matang': 'Buah dalam fase transisi kematangan — warna mulai berubah',
+    'Matang': 'Buah telah matang penuh, warna putih kekuningan — siap panen'
+  };
+
+  // Hero
+  document.getElementById('resultHeroBg').className = `result-hero-bg ${cls}`;
+  document.getElementById('resultTitle').textContent = pred.label;
+  document.getElementById('resultSub').textContent = descMap[pred.label] || '';
+
+  const confVal = proba[pred.label] || 0;
+  document.getElementById('confPct').textContent = confVal.toFixed(1) + '%';
+  setTimeout(() => {
+    const circumference = 314;
+    const offset = circumference - (circumference * confVal / 100);
+    document.getElementById('confRing').style.strokeDashoffset = offset;
+  }, 200);
+
+  // Probabilities — map semua kemungkinan label ke element ID
+  const probaMap = {
+    'Belum Matang': 'mentah',
+    'Mentah': 'mentah',
+    'Setengah Matang': 'setengah',
+    'Matang': 'matang'
+  };
+  // Reset semua dulu
+  ['mentah','setengah','matang'].forEach(k => {
+    const pp = document.getElementById(`pp-${k}`);
+    const pb = document.getElementById(`pb-${k}`);
+    const pc = document.getElementById(`pc-${k}`);
+    if (pp) pp.textContent = '0%';
+    if (pb) pb.style.width = '0%';
+    if (pc) pc.classList.remove('winner');
+  });
+  Object.entries(proba).forEach(([label, pct]) => {
+    const key = probaMap[label];
+    if (!key) return;
+    const pp = document.getElementById(`pp-${key}`);
+    const pb = document.getElementById(`pb-${key}`);
+    const pc = document.getElementById(`pc-${key}`);
+    if (pp) pp.textContent = pct.toFixed(1) + '%';
+    if (pb) setTimeout(() => { pb.style.width = pct + '%'; }, 300);
+    if (pc && label === pred.label) pc.classList.add('winner');
+  });
+
+  // HSV features
+  const hsvNames = { H_mean: 'H Mean (Hue)', H_std: 'H Std', S_mean: 'S Mean (Saturasi)', S_std: 'S Std', V_mean: 'V Mean (Kecerahan)', V_std: 'V Std' };
+  const hsvMax = { H_mean: 179, H_std: 90, S_mean: 255, S_std: 128, V_mean: 255, V_std: 128 };
+  const hsvRows = document.getElementById('hsvRows');
+  hsvRows.innerHTML = '';
+  Object.entries(feats.hsv).forEach(([k, v]) => {
+    const pct = Math.min(100, (v / (hsvMax[k] || 255)) * 100);
+    hsvRows.innerHTML += `
+      <div class="feat-row">
+        <span class="feat-name">${hsvNames[k] || k}</span>
+        <div class="feat-right">
+          <div class="feat-bar-wrap"><div class="feat-bar" style="width:${pct}%"></div></div>
+          <span class="feat-val">${v.toFixed(3)}</span>
+        </div>
+      </div>`;
+  });
+
+  // GLCM features
+  const glcmNames = { contrast: 'Contrast', dissimilarity: 'Dissimilarity', homogeneity: 'Homogeneity', energy: 'Energy', correlation: 'Correlation', ASM: 'ASM' };
+  const glcmRows = document.getElementById('glcmRows');
+  glcmRows.innerHTML = '';
+  Object.entries(feats.glcm).forEach(([k, v]) => {
+    const pct = Math.min(100, v * 100);
+    glcmRows.innerHTML += `
+      <div class="feat-row">
+        <span class="feat-name">${glcmNames[k] || k}</span>
+        <div class="feat-right">
+          <div class="feat-bar-wrap"><div class="feat-bar" style="width:${pct}%"></div></div>
+          <span class="feat-val">${v.toFixed(6)}</span>
+        </div>
+      </div>`;
+  });
+
+  // Reasoning
+  const reasonList = document.getElementById('reasoningList');
+  reasonList.innerHTML = '';
+  data.reasoning.forEach((r, i) => {
+    const badgeClass = r.type === 'color' ? 'color' : 'texture';
+    const badgeLabel = r.type === 'color' ? '🎨 Warna' : '🔬 Tekstur';
+    reasonList.innerHTML += `
+      <div class="reason-item" style="animation-delay:${i*0.08}s">
+        <div class="reason-icon">${r.icon}</div>
+        <div class="reason-body">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span class="reason-title">${r.title}</span>
+            <span class="reason-badge ${badgeClass}">${badgeLabel}</span>
+          </div>
+          <div class="reason-text">${r.text}</div>
+        </div>
+      </div>`;
+  });
+
+  // Score summary
+  reasonList.innerHTML += `
+    <div class="reason-item" style="animation-delay:${data.reasoning.length*0.08}s;background:var(--parchment)">
+      <div class="reason-icon">📊</div>
+      <div class="reason-body">
+        <div class="reason-title">Skor Gabungan (Warna 70% + Tekstur 30%)</div>
+        <div class="reason-text">
+          Skor warna: <strong>${data.prediction.color_score}</strong> ·
+          Skor tekstur: <strong>${data.prediction.texture_score}</strong> ·
+          <strong>Total: ${data.prediction.total_score}</strong>
+          &nbsp;→ Threshold: &lt;0.2 = Mentah, 0.2–2.0 = Setengah Matang, ≥2.0 = Matang
+        </div>
+      </div>
+    </div>`;
+
+  // Images
+  document.getElementById('processedImg').src = 'data:image/jpeg;base64,' + data.processed_image;
+  document.getElementById('grayImg').src = 'data:image/jpeg;base64,' + data.grayscale_image;
+
+  // GLCM Matrices
+  const matGrid = document.getElementById('matrixGrid');
+  matGrid.innerHTML = '';
+  if (data.glcm_matrices) {
+    Object.entries(data.glcm_matrices).forEach(([angle, matrix]) => {
+      const canvas = document.createElement('canvas');
+      const size = matrix.length;
+      canvas.width = size; canvas.height = size;
+      canvas.className = 'matrix-canvas';
+      canvas.style.height = '120px';
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(size, size);
+
+      // Apply log transform and colorize
+      let maxVal = 0;
+      const logMat = matrix.map(row => row.map(v => { const lv = Math.log1p(v); maxVal = Math.max(maxVal, lv); return lv; }));
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const norm = maxVal > 0 ? logMat[y][x] / maxVal : 0;
+          const idx = (y * size + x) * 4;
+          // Green forest colormap
+          imgData.data[idx]   = Math.round(norm * 28);   // R
+          imgData.data[idx+1] = Math.round(norm * 74 + (1-norm) * 20); // G
+          imgData.data[idx+2] = Math.round(norm * 46);   // B
+          imgData.data[idx+3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const card = document.createElement('div');
+      card.className = 'matrix-card';
+      card.innerHTML = `<div class="matrix-card-title">Sudut ${angle}</div>`;
+      card.appendChild(canvas);
+      matGrid.appendChild(card);
+    });
+  }
+
+  // Show results
+  const resultsDiv = document.getElementById('results');
+  resultsDiv.classList.add('active');
+  resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Trigger fade-in animations
+  setTimeout(() => {
+    document.querySelectorAll('#results .fade-in').forEach(el => el.classList.add('visible'));
+  }, 100);
+}
+
+// Scroll observer — fade-in animations
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// ── ACTIVE NAV BASED ON SCROLL ──
+function updateActiveNav() {
+  const scrollY = window.scrollY;
+
+  const glcmSection = document.getElementById('glcm-info');
+  const uploadSection = document.getElementById('upload-sec');
+
+  const glcmTop = glcmSection ? glcmSection.offsetTop - 100 : Infinity;
+  const uploadTop = uploadSection ? uploadSection.offsetTop - 100 : Infinity;
+
+  const navBeranda = document.getElementById('nav-beranda');
+  const navAnalisis = document.getElementById('nav-analisis');
+  const navGlcm = document.getElementById('nav-glcm');
+
+  // Reset semua
+  navBeranda.classList.remove('active');
+  navAnalisis.classList.remove('active');
+  navGlcm.classList.remove('active');
+
+  if (scrollY >= glcmTop) {
+    navGlcm.classList.add('active');
+  } else if (scrollY >= uploadTop) {
+    navAnalisis.classList.add('active');
+  } else {
+    navBeranda.classList.add('active');
+  }
+}
+
+// Jalankan saat load dan saat scroll
+updateActiveNav();
+window.addEventListener('scroll', updateActiveNav);
+
+// Update aktif saat klik nav link (langsung, sebelum scroll selesai)
+document.getElementById('nav-beranda').addEventListener('click', () => {
+  setTimeout(updateActiveNav, 50);
+});
+document.getElementById('nav-analisis').addEventListener('click', () => {
+  setTimeout(updateActiveNav, 50);
+});
+document.getElementById('nav-glcm').addEventListener('click', () => {
+  setTimeout(updateActiveNav, 50);
+});
+</script>
+</body>
+</html>
